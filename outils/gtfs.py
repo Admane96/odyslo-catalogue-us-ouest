@@ -99,7 +99,8 @@ def traiter(src, p, pays, sortie):
     for r in lire(z, "routes.txt"):
         if (r.get("route_type") or "").strip() in BUS:
             ref = (r.get("route_short_name") or "").strip() or (r.get("route_long_name") or "").strip()
-            if ref: R[r.get("route_id", "")] = cle(ref)
+            k = cle(ref) if ref else ""
+            if k and len(k) <= 120: R[r.get("route_id", "")] = k   # les longs noms de ligne (pas un numéro) sont ignorés
     if not R: return 0
     T = {}
     for t in lire(z, "trips.txt"):

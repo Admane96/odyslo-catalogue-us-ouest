@@ -47,6 +47,12 @@ jobs:
           sudo apt-get install -y -qq osmium-tool
           pip install --quiet --break-system-packages osmium numpy pillow || pip install --quiet osmium numpy pillow
 
+      - name: Lignes de bus officielles (fichiers référencés par Transitland), en parallèle
+        run: |
+          mkdir -p out work/poly
+          for C in $PAYS; do curl -sSfL --retry 8 --retry-all-errors --retry-delay 60 -o work/poly/$C.poly "https://download.geofabrik.de/north-america/$C.poly"; done
+          nohup sh -c 'python3 outils/gtfs.py outils/sources_gtfs.json out 170 work/poly/*.poly > work/gtfs.log 2>&1; touch work/gtfs.fini' >/dev/null 2>&1 &
+
       - name: Construire le catalogue pays par pays
         run: |
           mkdir -p out work
@@ -81,6 +87,7 @@ jobs:
             rm -f work/$C-cat.osm.pbf work/$C-rt.osm.pbf work/$C-hk.osm.pbf work/$C-bw.osm.pbf
             echo "::endgroup::"
           done
+          echo "Attente des lignes officielles…"; while [ ! -f work/gtfs.fini ]; do sleep 30; done; cat work/gtfs.log
           python3 outils/build_catalogue.py --manifest out
           echo "Place occupée :"; du -sh out
 
